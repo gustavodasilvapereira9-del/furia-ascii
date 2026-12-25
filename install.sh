@@ -1,30 +1,39 @@
+
 #!/usr/bin/env bash
 set -euo pipefail
 
-BIN_DIR="${HOME}/.local/bin"
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+BIN_DIR="$HOME/.local/bin"
+URL="https://raw.githubusercontent.com/gustavodasilvapereira9-del/furia-ascii/main/furia.py"
 
-if ! command -v python3 >/dev/null 2>&1; then
-    echo "Erro: Python 3 não foi encontrado."
-    echo "Instale Python 3 e execute este instalador novamente."
+command -v python3 >/dev/null || {
+    echo "Erro: Python 3 não encontrado."
     exit 1
-fi
+}
 
 mkdir -p "$BIN_DIR"
-install -m 755 "$SCRIPT_DIR/furia.py" "$BIN_DIR/furia"
 
-case ":${PATH}:" in
-    *":${BIN_DIR}:"*) ;;
-    *)
-        echo
-        echo "ATENÇÃO: ${BIN_DIR} não está no PATH desta sessão."
-        echo "Adicione esta linha ao arquivo ~/.bashrc ou ~/.zshrc:"
-        echo 'export PATH="$HOME/.local/bin:$PATH"'
-        ;;
-esac
+python3 - "$URL" "$BIN_DIR/furia" <<'PY'
+import sys
+import urllib.request
 
-echo
+url, destination = sys.argv[1], sys.argv[2]
+
+request = urllib.request.Request(
+    url, headers={"User-Agent": "FURIA-ASCII-Installer"}
+)
+
+with urllib.request.urlopen(request, timeout=20) as response:
+    content = response.read()
+
+if not content.startswith(b"#!/usr/bin/env python3"):
+    raise SystemExit("Erro: arquivo furia.py inválido.")
+
+with open(destination, "wb") as file:
+    file.write(content)
+PY
+
+chmod +x "$BIN_DIR/furia"
+
 echo "FURIA ASCII instalado!"
-echo "Execute: furia"
-echo "Se o comando não for encontrado, abra um novo terminal ou execute:"
-echo 'export PATH="$HOME/.local/bin:$PATH"'
+echo "Execute: $BIN_DIR/furia"
+
